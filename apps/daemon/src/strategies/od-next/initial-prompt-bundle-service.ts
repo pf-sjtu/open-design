@@ -27,6 +27,7 @@ import {
   latchConversationIntentSignals,
   normalizeConversationSessionMode,
 } from '../../db.js';
+import { validateLinkedDirs } from '../../linked-dirs.js';
 import { readMcpConfig, type McpServerConfig } from '../../mcp-config.js';
 import { isTokenExpired, readAllTokens } from '../../mcp-tokens.js';
 import { resolveProjectDir } from '../../projects.js';
@@ -272,6 +273,22 @@ export function createOdNextInitialPromptBundleService(
       path.join(deps.runtimeDataDir, 'od-next-task-inputs'),
     );
     const runContextPrompt = renderRunContextPrompt(context, project?.metadata);
+    // The legacy composer tells the agent which extra folders the user attached;
+    // this bundle used to blank that slot, so an OD Next run never learned the
+    // paths even though the project record carried them. Restore the same
+    // read-only hint the legacy path emits. Runtimes that grant access out of
+    // band (claude `--add-dir` and friends) get the same text they always did.
+    const linkedDirsHint = (() => {
+      const raw = project?.metadata?.linkedDirs;
+      if (!Array.isArray(raw)) return '';
+      const validated = validateLinkedDirs(raw);
+      const dirs = validated.dirs ?? [];
+      return dirs.length > 0
+        ? `\n\nLinked code folders (read-only reference code the user wants you to see):\n${
+            dirs.map((dir) => `- \`${dir}\``).join('\n')
+          }`
+        : '';
+    })();
     const runtimeToolPrompt = deps.createAgentRuntimeToolPrompt(
       deps.daemonUrl,
       projectRoot && projectId ? { token: 'available' } : null,
@@ -364,7 +381,7 @@ export function createOdNextInitialPromptBundleService(
         typeof systemPrompt === 'string' ? systemPrompt : '',
       ].filter(Boolean).join('\n\n---\n\n'),
       cwdReference: '',
-      linkedDirectoryReferences: '',
+      linkedDirectoryReferences: linkedDirsHint,
       echoGuard: OD_NEXT_BUNDLE_ECHO_GUARD_V2,
       requestOrStageText: userPrompt,
       projectAttachmentReferences: '',

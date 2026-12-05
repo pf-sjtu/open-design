@@ -338,9 +338,9 @@ export const OD_NEXT_EXACT_INPUT_MAP_V1 = [
   {
     id: 'linked_directory_references',
     classification: 'excluded',
-    source: 'loadOdNextTaskInputSnapshot().requestInputText',
+    source: 'composeChatAgentTextPayload().linkedDirectoryReferences',
     owner: 'Task 04 immutable workspace reference',
-    note: 'Live linked-directory paths are excluded; stable linked-dir:N aliases are emitted while access stays out of band.',
+    note: 'Emitted in the legacy Instructions header (not a Bundle node), populated from the project record so the agent learns the user-linked folders. The task-input facts keep emitting only stable linked-dir:N aliases.',
   },
   {
     id: 'clarification_turn',
